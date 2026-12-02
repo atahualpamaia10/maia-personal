@@ -83,6 +83,13 @@ Mês anterior ao atual é somente leitura no app. Pra corrigir lançamento antig
 ### Instalar no cel
 Abrir a URL no Safari/Chrome → compartilhar/menu → "Adicionar à Tela de Início". Login uma vez; a sessão fica salva.
 
+## Como o Maia lança
+
+- Salário no dia 1 (receita). Fatura do cartão numa linha só, "Santander", no dia 2: tudo do cartão (assinaturas, anuais, parcelas do cartão) vai dentro dela, com o valor do mês tirado do app de Finanças. Fixos no dia 3 (NOH, AP + Contas, Escola, Futebóis, Pai). Terapia no dia 28, porque as datas das sessões mudam.
+- Fixos e salário como série recorrente que termina em dezembro do ano; o ano seguinte é lançado de novo.
+- Parcelamento fora do cartão vira parcelamento no app (ex.: Escola Bel 4x, Lucas 9x, Emo 3x).
+- Gasto do dia a dia: avulso, sem categoria, consolidado quando acontece. Transferência pra Reserva ele faz à mão.
+
 ## Pendências / notas
 
 - Out/2026 fechado em 81,90 (valor real do Maia): a psico de 26/10 (180,00, ele não foi) saiu e entrou "AJUSTE FIM DE MES" em 31/10, despesa de 350,46 consolidada, sem categoria, na Santander. Nov/2026 abre com 81,90.
