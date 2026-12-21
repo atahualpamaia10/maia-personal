@@ -269,6 +269,16 @@ const Store = (() => {
     push(() => q(sb.from('prefs').upsert({ key, value: val, user_id: userId }, { onConflict: 'user_id,key' })));
   }
 
+  // ao vivo: mudança no banco (do outro aparelho ou do Claude) chama fn
+  let canal = null;
+  function aoVivo(fn) {
+    if (canal || !userId) return;
+    canal = sb.channel('cofre');
+    for (const t of ['accounts', 'categories', 'series', 'transactions', 'prefs'])
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'user_id=eq.' + userId }, fn);
+    canal.subscribe();
+  }
+
   function seriesOf(tx) { return state.series.find(s => s.id === tx.series_id) || null; }
 
   return {
@@ -278,7 +288,7 @@ const Store = (() => {
     addCategory, updateCategory, deleteCategory,
     addTransaction, updateTransaction, updateTransactionForward,
     deleteTransaction, deleteTransactionForward,
-    setPref, seriesOf,
+    setPref, seriesOf, aoVivo,
     util: { todayStr, ymOf, currentYM, addMonthsYM, daysInMonth, sameDayInYM },
   };
 })();

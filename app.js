@@ -724,6 +724,8 @@ async function start() {
     S = await Store.load();
     $('#logout').hidden = false;
     render();
+    let espera = null;
+    Store.aoVivo(() => { clearTimeout(espera); espera = setTimeout(refreshData, 500); });
   } catch (e) {
     alert('Erro ao carregar dados:\n' + (e.message || e));
     authModal.showModal();
