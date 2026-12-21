@@ -19,7 +19,7 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 - `style.css` — visual, tokens no `:root`, tema verde/dourado, dark mode (botão + segue o sistema)
 - `config.js` — URL + publishable key do Supabase (pública por design; vai pro repo)
 - `store.js` — camada de dados: auth, CRUD, séries, sync com Supabase
-- `app.js` — UI: 4 views (Início/Transações/Contas/Categorias), dashboard, saldos, eventos, pull-to-refresh
+- `app.js` — UI: 4 views (Início/Transações/Contas/Categorias), Início, saldos, eventos, pull-to-refresh
 - `schema.sql` — schema inicial do banco (tabelas + RLS)
 - `migration-multiuser.sql` — migração que separou o dado por usuário (`user_id` + RLS por dono); já aplicada
 - `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` — PWA
@@ -27,7 +27,7 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 
 ## Views
 
-- **Início** (padrão): dashboard do mês. Cards: **Resultado do mês** (saldo do mês anterior + entradas − saídas, respeitando o toggle), **Despesas por categoria** (donut + legenda com valor e %), **A consolidar** (Atrasadas e Próximas não consolidadas, 5 por grupo com "mostrar mais"), **Últimas transações** (5 mais recentes por criação). Tudo respeita as contas marcadas. Clicar no wordmark volta pra cá.
+- **Início** (padrão): três blocos, respeitando as contas marcadas. **Card verde do livre**: "Livre até <último dia> de <mês>" (mês passado: "<mês> fechou com"), o mesmo número do Resultado do mês, e embaixo "Ainda falta", as transações do mês ainda não consolidadas (entrada ou saída; tocar abre a edição). **Sobra dos próximos meses**: barras dos 6 meses depois do atual, estimativa = entradas − saídas lançadas, com a fatura (linha "Santander") no mínimo na média das 3 últimas e o dia a dia (despesas depois do dia 3) no mínimo na média dos 3 meses fechados. **Reserva** (conta com "Reserva" no nome): saldo e barras dos rendimentos por mês, até 6 meses; rendimento é entrada na Reserva com "rend" na descrição ou sem descrição. No computador as duas últimas caixas ficam lado a lado. Clicar no wordmark volta pra cá.
 - **Transações**: extrato do mês por dia, com saldo do dia acumulado e resultado do mês no rodapé. No topo, card **Saldo do mês anterior** com o toggle "trazer pro mês".
 - **Contas** e **Categorias**: CRUD.
 

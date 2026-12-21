@@ -147,36 +147,38 @@ input,select{ font:inherit; color:inherit; }
 .card-h{ padding:14px 16px 8px; font-weight:700; font-size:13.5px; color:var(--brand-2); }
 html.dark .card-h{ color:#7FC2A0; }
 
-.sum{ padding:14px 16px; }
-.sum .switch{ margin-bottom:10px; }
-.sum-line{ display:flex; justify-content:space-between; padding:5px 0; font-size:14px; color:var(--muted); }
-.sum-line .num{ font-weight:700; color:var(--ink); }
-.sum-total{ display:flex; justify-content:space-between; align-items:baseline; margin-top:8px; padding-top:10px; border-top:1px solid var(--line-soft); }
-.sum-total span:first-child{ font-weight:700; }
-.sum-total .num{ font-family:var(--display); font-weight:800; font-size:24px; }
-.sum-total .num.neg{ color:var(--neg); }
+.card-h small{ float:right; font-weight:600; font-size:11.5px; color:var(--muted); }
+.h-body{ padding:0 16px 14px; }
+.h-big{ font-family:var(--display); font-weight:800; font-size:30px; line-height:1.1; color:var(--brand); }
+.h-big .c, .lv-big .c{ font-size:.5em; opacity:.55; }
+html.dark .h-big{ color:#EAF3EE; }
+.h-sub{ color:var(--muted); font-size:13.5px; margin-top:2px; }
+.h-sub b, .h-note b{ color:var(--ink); }
+.h-note{ color:var(--muted); font-size:12.5px; margin-top:6px; }
+.hbars{ display:block; width:100%; height:auto; margin-top:8px; }
+.hbars .bv{ font-size:11px; font-weight:700; fill:var(--ink); }
+.hbars .bm{ font-size:11px; fill:var(--muted); }
+:root{ --sobra:#9CC9AF; --rend:#5E8FA3; }
+@media (min-width:720px){
+  .h-duo{ display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:stretch; }
+  .h-duo .card + .card{ margin-top:0; }
+}
+html.dark{ --sobra:#5E9C7B; --rend:#4F7F93; }
 
-.donut-wrap{ display:flex; gap:18px; align-items:center; padding:8px 16px 16px; flex-wrap:wrap; }
-.donut{ width:140px; height:140px; border-radius:50%; flex:0 0 auto; position:relative; }
-.donut-hole{ position:absolute; inset:26px; background:var(--card); border-radius:50%; display:grid; place-content:center; text-align:center; }
-.donut-hole span{ font-weight:800; font-size:14px; }
-.donut-hole small{ color:var(--muted); font-size:11px; }
-.legend{ flex:1 1 180px; display:flex; flex-direction:column; gap:7px; min-width:160px; }
-.leg{ display:flex; align-items:center; gap:8px; font-size:13px; }
-.leg .dot{ width:11px; height:11px; border-radius:3px; flex:0 0 auto; }
-.leg-n{ flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
-.leg-v{ color:var(--muted); font-weight:600; white-space:nowrap; }
-
-.hgroup{ padding:12px 16px 2px; font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.05em; text-transform:uppercase; }
-.hrow{ display:flex; align-items:center; gap:10px; padding:8px 16px; }
-.hrow:hover{ background:var(--line-soft); }
-.hrow .mid{ flex:1 1 auto; min-width:0; cursor:pointer; }
-.hrow .desc{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hrow .meta{ font-size:12px; color:var(--muted); margin-top:1px; }
-.hrow .amt{ font-weight:700; white-space:nowrap; }
-.hmore{ display:block; width:100%; text-align:left; padding:10px 16px; font-size:12.5px; font-weight:600; color:var(--brand-2); }
-.hmore:hover{ background:var(--line-soft); }
-html.dark .hmore{ color:#7FC2A0; }
+/* livre do mês: card verde */
+.lv{ background:var(--brand); color:#EAF3EE; border-radius:var(--r); box-shadow:var(--shadow); padding:18px 18px 12px; margin-bottom:14px; }
+.lv-lbl{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#BFD4C9; }
+.lv-big{ font-family:var(--display); font-weight:800; font-size:38px; line-height:1.05; color:#fff; margin:4px 0 2px; letter-spacing:-.01em; }
+.lv-big .c{ color:var(--gold); opacity:1; }
+.lv-falta{ font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--gold); margin:14px 0 4px; }
+.lv-row{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid rgba(255,255,255,.14); font-size:14px; cursor:pointer; }
+.lv-desc{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lv-dia{ color:#BFD4C9; font-size:12px; }
+.lv-v{ font-weight:700; white-space:nowrap; }
+.lv-v.pos{ color:#9FE0BC; }
+.lv-v.neg{ color:#F2B8AE; }
+.lv-vazio{ font-size:13px; color:#BFD4C9; padding:4px 0 6px; }
+html.dark .lv{ background:#123F2F; }
 
 /* ── Ledger ─────────────────────────────────────────── */
 .ledger{ padding:4px 0 0; overflow:hidden; }

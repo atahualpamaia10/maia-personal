@@ -8,7 +8,6 @@ const ui = {
   view: 'home',
   editingId: null,   // id da transação em edição (null = nova)
   formType: 'expense',
-  expand: { atrasadas: false, proximas: false },
 };
 
 /* ── helpers ── */
@@ -138,114 +137,128 @@ function parcLabel(t) {
   return sr && sr.kind === 'installment' ? ` <span class="parc">(${t.series_index}/${sr.total})</span>` : '';
 }
 
-/* ── view: Início (dashboard) ── */
+/* ── view: Início ── */
+// a linha da fatura do cartão (lançada no dia 2) e o que conta como rendimento da Reserva
+const FATURA_DESC = 'Santander';
+const isRendimento = t => t.type === 'income' && (/rend/i.test(t.description) || t.description === 'Sem descrição');
+const MES_CURTO = ym => MONTHS[Number(ym.slice(5, 7)) - 1].slice(0, 3);
+const milhar = c => (c < 0 ? '−' : '') + Math.round(Math.abs(c) / 100).toLocaleString('pt-BR');
+
+// sobra estimada dos 6 meses depois do atual: entradas − saídas lançadas, com a fatura
+// pelo menos na média das 3 últimas e o dia a dia (despesas depois do dia 3) pelo menos
+// na média dos 3 meses fechados
+function sobraProximosMeses(sel) {
+  const cur = U.currentYM();
+  const partes = ym => {
+    let ent = 0, sai = 0, dia = 0, fatura = 0;
+    for (const t of monthTxs(ym)) {
+      const v = signedSel(t, sel);
+      if (v > 0) ent += v;
+      if (v < 0) {
+        sai -= v;
+        if (t.type === 'expense' && Number(t.date.slice(8, 10)) > 3) dia -= v;
+        if (t.type === 'expense' && t.description.trim() === FATURA_DESC) fatura -= v;
+      }
+    }
+    return { ent, sai, dia, fatura };
+  };
+  const media = (ms, k) => Math.round(ms.reduce((a, m) => a + partes(m)[k], 0) / ms.length);
+  const mediaDia = media([-3, -2, -1].map(n => U.addMonthsYM(cur, n)), 'dia');
+  const mediaFat = media([-2, -1, 0].map(n => U.addMonthsYM(cur, n)), 'fatura');
+  return [1, 2, 3, 4, 5, 6].map(n => {
+    const ym = U.addMonthsYM(cur, n);
+    const p = partes(ym);
+    return { ym, v: p.ent - p.sai - Math.max(0, mediaFat - p.fatura) - Math.max(0, mediaDia - p.dia) };
+  });
+}
+
+// barras verticais com o valor em cima e o mês embaixo
+function barsSVG(items, { fill, gold, fmtV }) {
+  const W = 330, H = 140, pad = 22, bw = 34;
+  const gap = items.length > 1 ? (W - pad * 2 - bw * items.length) / (items.length - 1) : 0;
+  const max = Math.max(1, ...items.map(i => i.v));
+  return `<svg class="hbars" viewBox="0 0 ${W} ${H}" role="img">${items.map((it, i) => {
+    const h = Math.max(2, Math.max(0, it.v) / max * (H - 48));
+    const x = pad + i * (bw + gap), y = H - 22 - h;
+    const f = it.v < 0 ? 'var(--neg)' : it.ym === gold ? 'var(--gold)' : fill;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="5" fill="${f}"/>
+      <text class="bv" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${fmtV(it.v)}</text>
+      <text class="bm" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${MES_CURTO(it.ym)}${it.ym === gold ? '*' : ''}</text>`;
+  }).join('')}</svg>`;
+}
+
 function renderHome() {
   const ym = ui.ym;
   const sel = selectedAccounts();
-  const carryOn = S.prefs.carry;
-  const carry = prevMonthClose(ym, sel);
-  let entradas = 0, saidas = 0;
-  for (const t of monthTxs(ym)) {
-    if (t.type === 'income' && sel.has(t.account_id)) entradas += t.amount;
-    else if (t.type === 'expense' && sel.has(t.account_id)) saidas += t.amount;
-    else if (t.type === 'transfer') {
-      if (sel.has(t.account_to)) entradas += t.amount;
-      if (sel.has(t.account_id)) saidas += t.amount;
-    }
-  }
-  const resultado = (carryOn ? carry : 0) + entradas - saidas;
+  const cur = U.currentYM();
+  const { name } = ymLabel(ym);
 
-  // despesas por categoria
-  const byCat = new Map();
-  let despTotal = 0;
-  for (const t of monthTxs(ym)) {
-    if (t.type === 'expense' && sel.has(t.account_id)) {
-      const k = t.category_id || '__none';
-      byCat.set(k, (byCat.get(k) || 0) + t.amount);
-      despTotal += t.amount;
-    }
-  }
-  const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
-  const PALETTE = ['#8A1C1C', '#5A2A82', '#C9A227', '#2E8B63', '#1F6F8B', '#B5651D', '#9C3848', '#7A7A2E', '#3E5A50', '#67736C'];
-  let accDeg = 0;
-  const segs = cats.map(([, v], i) => {
-    const s = despTotal ? accDeg / despTotal * 360 : 0;
-    accDeg += v;
-    const e = despTotal ? accDeg / despTotal * 360 : 0;
-    return `${PALETTE[i % PALETTE.length]} ${s}deg ${e}deg`;
-  }).join(', ');
-  const catName = k => k === '__none' ? 'Sem categoria' : (catById(k)?.name ?? '—');
+  // livre do mês: o mesmo Resultado do mês da aba Transações
+  const livre = (S.prefs.carry ? prevMonthClose(ym, sel) : 0)
+    + monthTxs(ym).reduce((a, t) => a + signedSel(t, sel), 0);
+  const titulo = ym < cur ? `${name} fechou com` : `Livre até ${U.daysInMonth(ym)} de ${name}`;
+  const [inteiro, cent] = fmt(Math.abs(livre)).split(',');
 
-  // a consolidar
-  const today = U.todayStr();
-  const pend = S.transactions.filter(t => !t.cleared && touches(t, sel));
-  const atrasadas = pend.filter(t => t.date <= today).sort((a, b) => a.date < b.date ? -1 : 1);
-  const proximas = pend.filter(t => t.date > today).sort((a, b) => a.date < b.date ? -1 : 1);
-  const LIMIT = 5;
-  const homeRow = t => {
+  // o que ainda falta no mês: o que não foi consolidado, entrada ou saída
+  const falta = monthTxs(ym).filter(t => !t.cleared && touches(t, sel))
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const faltaRow = t => {
     const v = signedSel(t, sel);
-    const mag = Math.abs(v) || t.amount;
-    const cls = v < 0 ? 'neg' : v > 0 ? 'pos' : 'xf';
-    const sign = v < 0 ? '&minus;' : v > 0 ? '+' : '';
-    return `<div class="hrow">
-      <button class="chk num ${t.cleared ? 'on' : ''}" data-chk="${t.id}" title="${t.cleared ? 'Consolidada' : 'Consolidar'}">&#10003;&#10003;</button>
-      <div class="mid" data-edit="${t.id}">
-        <div class="desc">${esc(t.description)}${parcLabel(t)}</div>
-        <div class="meta">${dmy(t.date)}</div>
-      </div>
-      <span class="amt num ${cls}">${sign}&nbsp;${fmt(mag)}</span>
+    const cls = v < 0 ? 'neg' : v > 0 ? 'pos' : '';
+    const sign = v < 0 ? '&minus; ' : v > 0 ? '+ ' : '';
+    return `<div class="lv-row" data-edit="${t.id}">
+      <span class="lv-desc">${esc(t.description)}${parcLabel(t)} <span class="lv-dia">${t.date.slice(8, 10)}/${t.date.slice(5, 7)}</span></span>
+      <span class="lv-v num ${cls}">${sign}${fmt(Math.abs(v) || t.amount)}</span>
     </div>`;
   };
-  const pendBlock = (title, list, key) => {
-    if (!list.length) return '';
-    const expanded = ui.expand[key];
-    const shown = expanded ? list : list.slice(0, LIMIT);
-    const more = list.length > LIMIT
-      ? `<button class="hmore" data-expand="${key}">${expanded ? 'mostrar menos' : `mostrar mais (+${list.length - LIMIT})`}</button>` : '';
-    return `<div class="hgroup">${title}</div>${shown.map(homeRow).join('')}${more}`;
-  };
 
-  // últimas transações (mais recentes por criação; sessão-novas primeiro)
-  const rKey = t => t.created_at || '￿';
-  const recentes = S.transactions.filter(t => touches(t, sel))
-    .sort((a, b) => rKey(b) < rKey(a) ? -1 : rKey(b) > rKey(a) ? 1 : 0)
-    .slice(0, 5);
+  // sobra dos próximos meses
+  const proj = sobraProximosMeses(sel);
+  const mediaProj = Math.round(proj.reduce((a, p) => a + p.v, 0) / proj.length);
+
+  // Reserva: saldo e rendimentos dos últimos 6 meses (a partir do primeiro que rendeu)
+  const reserva = S.accounts.find(a => /reserva/i.test(a.name));
+  let reservaHTML = '';
+  if (reserva) {
+    let meses = [-5, -4, -3, -2, -1, 0].map(n => U.addMonthsYM(cur, n)).map(m => ({
+      ym: m,
+      v: S.transactions.filter(t => t.account_id === reserva.id && U.ymOf(t.date) === m && isRendimento(t)).reduce((a, t) => a + t.amount, 0),
+    }));
+    while (meses.length > 1 && meses[0].v === 0) meses.shift();
+    const tot = meses.reduce((a, m) => a + m.v, 0);
+    const [ri, rc] = fmt(accountBalance(reserva.id)).split(',');
+    reservaHTML = `
+    <div class="card">
+      <div class="card-h">${esc(reserva.name)}</div>
+      <div class="h-body">
+        <div class="h-big num">R$ ${ri}<span class="c">,${rc}</span></div>
+        <div class="h-sub">Rendimentos desde ${ymLabel(meses[0].ym).name}: <b class="num">+${brl(tot)}</b></div>
+        ${barsSVG(meses, { fill: 'var(--rend)', gold: cur, fmtV: fmt })}
+        <div class="h-note">* ${ymLabel(cur).name} até hoje.</div>
+      </div>
+    </div>`;
+  }
 
   return `
     ${monthNavHTML()}
     ${accStripHTML(sel)}
 
-    <div class="card sum">
-      <label class="switch"><input type="checkbox" data-carry ${carryOn ? 'checked' : ''}> trazer o saldo do mês anterior</label>
-      ${carryOn ? `<div class="sum-line"><span>Saldo do mês anterior</span><span class="num ${carry < 0 ? 'neg' : ''}">${brl(carry)}</span></div>` : ''}
-      <div class="sum-line"><span>Entradas</span><span class="num pos">${brl(entradas)}</span></div>
-      <div class="sum-line"><span>Saídas</span><span class="num neg">&minus;&nbsp;${brl(saidas)}</span></div>
-      <div class="sum-total"><span>Resultado</span><span class="num ${resultado < 0 ? 'neg' : ''}">${brl(resultado)}</span></div>
+    <div class="lv">
+      <div class="lv-lbl">${titulo}</div>
+      <div class="lv-big num">${livre < 0 ? '&minus;' : ''}R$ ${inteiro}<span class="c">,${cent}</span></div>
+      <div class="lv-falta">AINDA FALTA</div>
+      ${falta.length ? falta.map(faltaRow).join('') : `<div class="lv-vazio">Nada. Tudo do mês já foi consolidado.</div>`}
     </div>
 
+    <div class="h-duo">
     <div class="card">
-      <div class="card-h">Despesas por categoria</div>
-      ${despTotal === 0 ? `<div class="empty">Sem despesas em ${ymLabel(ym).name}.</div>` : `
-        <div class="donut-wrap">
-          <div class="donut" style="background:conic-gradient(${segs})"><div class="donut-hole"><span class="num">${brl(despTotal)}</span><small>total</small></div></div>
-          <div class="legend">
-            ${cats.map(([k, v], i) => `<div class="leg"><span class="dot" style="background:${PALETTE[i % PALETTE.length]}"></span>
-              <span class="leg-n">${esc(catName(k))}</span>
-              <span class="leg-v num">${brl(v)} · ${Math.round(v / despTotal * 100)}%</span></div>`).join('')}
-          </div>
-        </div>`}
+      <div class="card-h">Sobra dos próximos meses <small>estimativa, em R$</small></div>
+      <div class="h-body">
+        ${barsSVG(proj, { fill: 'var(--sobra)', gold: null, fmtV: milhar })}
+        <div class="h-note">Média de <b class="num">${brl(mediaProj)}</b> por mês pra guardar.</div>
+      </div>
     </div>
-
-    <div class="card">
-      <div class="card-h">A consolidar</div>
-      ${(atrasadas.length || proximas.length) ? '' : `<div class="empty">Tudo consolidado.</div>`}
-      ${pendBlock('Atrasadas', atrasadas, 'atrasadas')}
-      ${pendBlock('Próximas', proximas, 'proximas')}
-    </div>
-
-    <div class="card">
-      <div class="card-h">Últimas transações</div>
-      ${recentes.length ? recentes.map(homeRow).join('') : `<div class="empty">Nenhuma transação ainda.</div>`}
+    ${reservaHTML}
     </div>`;
 }
 
@@ -619,9 +632,6 @@ $('#view').addEventListener('click', async e => {
     sel.has(id) ? sel.delete(id) : sel.add(id);
     render(); return;
   }
-
-  const exp = e.target.closest('[data-expand]');
-  if (exp) { const k = exp.dataset.expand; ui.expand[k] = !ui.expand[k]; render(); return; }
 
   const chk = e.target.closest('[data-chk]');
   if (chk && !chk.classList.contains('ro')) {
