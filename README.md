@@ -24,7 +24,6 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 - `migration-multiuser.sql` — migração que separou o dado por usuário (`user_id` + RLS por dono); já aplicada
 - `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` — PWA
 - `.env` — credenciais locais (gitignored, não sobe)
-- `test-store.js` — **obsoleto**: testava a lógica em localStorage no Node. Não roda mais (o store agora depende do SDK do Supabase no browser).
 
 ## Views
 
