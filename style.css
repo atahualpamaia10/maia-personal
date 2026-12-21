@@ -357,7 +357,7 @@ dialog::backdrop{ background:rgba(14,25,20,.45); }
   text-align:center;
 }
 .auth-mark{
-  font-family:var(--display); font-weight:800; font-size:42px; line-height:1;
+  font-family:var(--display); font-weight:800; font-size:clamp(28px, 9vw, 38px); line-height:1;
   color:var(--brand); letter-spacing:.01em; margin-bottom:26px;
 }
 .auth-field{ display:block; text-align:left; margin-bottom:14px; }
