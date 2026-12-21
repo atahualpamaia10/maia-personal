@@ -9,7 +9,7 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 - **Frontend**: HTML/CSS/JS puro, servido pelo GitHub Pages. Sem framework, sem build.
 - **Backend**: Supabase (Postgres + Auth). Toda a camada de dados fica isolada no `store.js`.
 - **Login**: Supabase Auth (email + senha), **multiusuário**. Cada usuário só vê os próprios dados (RLS por `user_id`). A publishable key exposta no browser não lê nem escreve nada sem sessão. Novo usuário = espaço vazio e isolado.
-- **Sync**: escrita otimista (atualiza a tela na hora, empurra pro Supabase em background; se falhar, avisa e recarrega). Puxar pra baixo ou voltar pro app recarrega do servidor.
+- **Sync**: escrita otimista (atualiza a tela na hora, empurra pro Supabase em background; se falhar, avisa e recarrega). Puxar pra baixo ou voltar pro app recarrega do servidor. Ao vivo: o app ouve as cinco tabelas pelo Supabase Realtime (`Store.aoVivo`, filtrado pelo `user_id`) e recarrega meio segundo depois de qualquer mudança, então o que o Claude ou o outro aparelho grava aparece sem recarregar. As tabelas estão na publicação `supabase_realtime` (migration `economias_ao_vivo`, 21/12/2026).
 - **PWA**: `manifest.webmanifest` + `sw.js` (service worker network-first: sempre pega a versão nova online, cache só como fallback offline).
 - Valores monetários sempre em **centavos** (inteiros).
 
