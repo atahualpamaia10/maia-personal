@@ -2,13 +2,13 @@
    Cacheia o app (shell) pra abrir offline e rápido.
    Chamadas ao Supabase (dados/login) nunca são cacheadas. */
 
-const CACHE = 'maiaeconomias-v17';
+const CACHE = 'maiaeconomias-v18';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const LOCAL = [
   './', 'index.html', 'style.css',
   'config.js', 'store.js', 'app.js',
-  'manifest.webmanifest', 'icon.svg',
-  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'manifest.webmanifest', 'icon.svg?v=2',
+  'icon-192.png?v=2', 'icon-512.png?v=2', 'apple-touch-icon.png?v=2',
 ];
 
 self.addEventListener('install', e => {
