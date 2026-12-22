@@ -143,37 +143,17 @@ function parcLabel(t) {
 }
 
 /* ── view: Início ── */
-// a linha da fatura do cartão (lançada no dia 2) e o que conta como rendimento da Reserva
-const FATURA_DESC = 'Santander';
+// o que conta como rendimento da Reserva
 const isRendimento = t => t.type === 'income' && (/rend/i.test(t.description) || t.description === 'Sem descrição');
 const MES_CURTO = ym => MONTHS[Number(ym.slice(5, 7)) - 1].slice(0, 3);
 const milhar = c => (c < 0 ? '−' : '') + Math.round(Math.abs(c) / 100).toLocaleString('pt-BR');
 
-// sobra estimada dos 6 meses depois do atual: entradas − saídas lançadas, com a fatura
-// pelo menos na média das 3 últimas e o dia a dia (despesas depois do dia 3) pelo menos
-// na média dos 3 meses fechados
+// sobra dos 6 meses depois do atual: entradas − saídas lançadas, sem estimativa
 function sobraProximosMeses(sel) {
   const cur = U.currentYM();
-  const partes = ym => {
-    let ent = 0, sai = 0, dia = 0, fatura = 0;
-    for (const t of monthTxs(ym)) {
-      const v = signedSel(t, sel);
-      if (v > 0) ent += v;
-      if (v < 0) {
-        sai -= v;
-        if (t.type === 'expense' && Number(t.date.slice(8, 10)) > 3) dia -= v;
-        if (t.type === 'expense' && t.description.trim() === FATURA_DESC) fatura -= v;
-      }
-    }
-    return { ent, sai, dia, fatura };
-  };
-  const media = (ms, k) => Math.round(ms.reduce((a, m) => a + partes(m)[k], 0) / ms.length);
-  const mediaDia = media([-3, -2, -1].map(n => U.addMonthsYM(cur, n)), 'dia');
-  const mediaFat = media([-2, -1, 0].map(n => U.addMonthsYM(cur, n)), 'fatura');
   return [1, 2, 3, 4, 5, 6].map(n => {
     const ym = U.addMonthsYM(cur, n);
-    const p = partes(ym);
-    return { ym, v: p.ent - p.sai - Math.max(0, mediaFat - p.fatura) - Math.max(0, mediaDia - p.dia) };
+    return { ym, v: monthTxs(ym).reduce((a, t) => a + signedSel(t, sel), 0) };
   });
 }
 
@@ -257,7 +237,7 @@ function renderHome() {
 
     <div class="h-duo">
     <div class="card">
-      <div class="card-h">Sobra dos próximos meses <small>estimativa, em R$</small></div>
+      <div class="card-h">Sobra dos próximos meses <small>lançado, em R$</small></div>
       <div class="h-body">
         ${barsSVG(proj, { fill: 'var(--sobra)', gold: null, fmtV: milhar })}
         <div class="h-note">Média de <b class="num">${brl(mediaProj)}</b> por mês pra guardar.</div>
