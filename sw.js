@@ -2,7 +2,7 @@
    Cacheia o app (shell) pra abrir offline e rápido.
    Chamadas ao Supabase (dados/login) nunca são cacheadas. */
 
-const CACHE = 'maiaeconomias-v22';
+const CACHE = 'maiaeconomias-v23';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const LOCAL = [
   './', 'index.html', 'style.css',
@@ -14,7 +14,7 @@ const LOCAL = [
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(LOCAL);
+    await c.addAll(LOCAL.map(u => new Request(u, { cache: 'reload' })));
     try { await c.add(SDK); } catch (_) {}
     self.skipWaiting();
   })());
@@ -43,8 +43,10 @@ self.addEventListener('fetch', e => {
 
   // app (mesmo domínio): network-first, cache só como fallback offline.
   // Garante que a versão nova aparece assim que estiver online.
+  // do próprio site, sempre confere com o servidor (sem isso o navegador segura a versão velha por até 10 min)
+  const req = url.origin === self.location.origin ? new Request(e.request.url, { cache: 'no-cache' }) : e.request;
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(req).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;

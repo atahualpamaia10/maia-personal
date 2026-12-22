@@ -181,11 +181,16 @@
 <script src="app.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
+  // volta pro app: procura versão nova; recarrega só quando não tem janela ou campo aberto
+  const ocupado = () => !!document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+  const recarrega = () => ocupado() ? setTimeout(recarrega, 1000) : location.reload();
   let refreshing;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return; refreshing = true; location.reload();
+    if (refreshing) return; refreshing = true; recarrega();
   });
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r =>
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update(); })
+  ).catch(() => {}));
 }
 </script>
 </body>
