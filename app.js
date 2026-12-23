@@ -82,8 +82,9 @@ function prevMonthClose(ym, sel) {
 }
 function accountBalance(accId) {
   const today = U.todayStr();
-  // conta principal: parte do mesmo fechamento do card "Livre" (sem o saldo inicial), até hoje
-  if (S.prefs.carry && accId === S.accounts[0].id) {
+  // conta principal: parte do mesmo fechamento do card "Livre" (sem o saldo inicial), até hoje.
+  // não depende do "trazer pro mês": o dinheiro dos meses de trás está na conta de qualquer jeito
+  if (accId === S.accounts[0].id) {
     const sel = new Set([accId]), cur = U.currentYM();
     return monthTxs(cur).filter(t => t.date <= today).reduce((a, t) => a + signedSel(t, sel), prevMonthClose(cur, sel));
   }
