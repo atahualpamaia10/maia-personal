@@ -179,8 +179,9 @@ function renderHome() {
   const cur = U.currentYM();
   const { name } = ymLabel(ym);
 
-  // livre do mês: o mesmo Resultado do mês da aba Transações
-  const livre = (S.prefs.carry ? prevMonthClose(ym, sel) : 0)
+  // livre do mês: o fechamento encadeado, com o que veio dos meses de trás.
+  // não depende do "trazer pro mês" da aba Transações: o Início mostra o que tem na conta
+  const livre = prevMonthClose(ym, sel)
     + monthTxs(ym).reduce((a, t) => a + signedSel(t, sel), 0);
   const titulo = ym < cur ? `${name} fechou com` : `Livre até ${U.daysInMonth(ym)} de ${name}`;
   const [inteiro, cent] = fmt(Math.abs(livre)).split(',');
