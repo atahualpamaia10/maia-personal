@@ -165,17 +165,6 @@ const Store = (() => {
     push(() => q(sb.from('categories').insert(c)));
     return c;
   }
-  function updateCategory(id, patch) {
-    Object.assign(state.categories.find(c => c.id === id), patch);
-    push(() => q(sb.from('categories').update(patch).eq('id', id)));
-  }
-  function deleteCategory(id) {
-    // no banco a FK (on delete set null) zera category_id das transações
-    state.transactions.forEach(t => { if (t.category_id === id) t.category_id = null; });
-    state.categories = state.categories.filter(c => c.id !== id);
-    push(() => q(sb.from('categories').delete().eq('id', id)));
-  }
-
   /* cria transação (com série, se repeat != none). Retorna a primeira linha. */
   function addTransaction(data, repeat, installments) {
     const base = {
@@ -285,7 +274,7 @@ const Store = (() => {
     getSession, signIn, signOut,
     load, get,
     addAccount, updateAccount, deleteAccount,
-    addCategory, updateCategory, deleteCategory,
+    addCategory,
     addTransaction, updateTransaction, updateTransactionForward,
     deleteTransaction, deleteTransactionForward,
     setPref, seriesOf, aoVivo,

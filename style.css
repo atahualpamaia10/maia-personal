@@ -421,7 +421,7 @@ html.dark .lv{ background:#123F2F; }
 .month-end .v{ font-family:var(--display); font-weight:700; font-size:20px; }
 .month-end .v.neg{ color:#F2B8AE; }
 
-/* ── Views Contas / Categorias ──────────────────────── */
+/* ── Views Contas / Ajustes ──────────────────────── */
 .list-card{ padding:6px 0; }
 .li{
   display:flex;
@@ -635,7 +635,7 @@ html.dark .chk.on{ color:#74D3A2; }
 /* aviso de mês travado */
 html.dark .lock-note{ background:#2A2512; color:#D8C88A; border-color:#3A3218; }
 
-/* ── Regras de design da Apple: abas, rodapé e ajustes por tamanho de tela ── */
+/* ── Regras de design da Apple: abas e ajustes por tamanho de tela ── */
 /* Abas: cápsula flutuante embaixo no iPhone, barra lateral no Mac */
 .abas{position:fixed;z-index:10;display:grid;border:1px solid var(--vb);background:var(--vd);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
 .abas .aba{position:relative;display:flex;align-items:center;color:var(--vt);font-family:var(--sis);font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -656,12 +656,8 @@ html.dark .lock-note{ background:#2A2512; color:#D8C88A; border-color:#3A3218; }
 .marca{padding:2px 12px 16px;font:800 21px var(--display);color:var(--ink);cursor:pointer}
 /* faixa atrás do relógio do iPhone, que é branco no app instalado */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:20}
-/* tema e sair: na aba Contas no iPhone, no pé da barra lateral no Mac */
-.rodape button{font-weight:600;font-size:17px;min-height:50px;width:100%}
-.rodape button[hidden]{display:none}
-#logout{color:var(--neg)}
-@media(max-width:899px){.rodape{display:none;margin:0 16px;background:var(--card);border-radius:22px}body[data-view=accounts] .rodape{display:block}.rodape button+button{border-top:1px solid var(--line-soft)}}
-@media(min-width:900px){.rodape{position:fixed;left:24px;bottom:24px;width:192px;z-index:11;display:flex;justify-content:space-between}.rodape button{width:auto;min-height:36px;font-size:14px;padding:0 12px}#theme{color:var(--vt)}}
+.seg.tema{ margin:4px 0 0; }
+.seg.tema button{ min-height:40px; font-size:15px; }
 .month-nav .arrow::before{content:"‹";font:500 24px/1 var(--sis)}
 .month-nav .arrow:last-child{border-radius:0 22px 22px 0;border:1px solid var(--line);border-left:0}
 .month-nav .arrow:last-child::before{content:"›"}

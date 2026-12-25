@@ -111,7 +111,7 @@ function render() {
   if (ui.view === 'home') v.innerHTML = renderHome();
   if (ui.view === 'ledger') v.innerHTML = renderLedger();
   if (ui.view === 'accounts') v.innerHTML = renderAccounts();
-  if (ui.view === 'categories') v.innerHTML = renderCategories();
+  if (ui.view === 'settings') v.innerHTML = renderSettings();
   $('#fab').hidden = !((ui.view === 'home' || ui.view === 'ledger') && !isLocked(ui.ym));
 }
 
@@ -374,19 +374,24 @@ function renderAccounts() {
     </div>`;
 }
 
-/* ── view: categorias ── */
-function renderCategories() {
-  const count = id => S.transactions.filter(t => t.category_id === id).length;
+/* ── view: ajustes ── */
+function renderSettings() {
+  const tema = localStorage.getItem(THEME_KEY) || 'auto';
   return `
-    <div class="view-head"><h1>Categorias</h1>
-      <button class="btn primary" data-add-cat>+ Nova categoria</button></div>
+    <div class="view-head"><h1>Ajustes</h1></div>
+    <div class="card">
+      <div class="card-h">Tema</div>
+      <div class="h-body"><div class="seg tema">
+        ${[['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, n]) =>
+          `<button data-tema="${v}" class="${v === tema ? 'is-active' : ''}" aria-pressed="${v === tema}">${n}</button>`).join('')}
+      </div>
+      <div class="h-note">No automático, segue o tema do aparelho.</div></div>
+    </div>
     <div class="card list-card">
-      ${S.categories.map(c => `
-        <div class="li">
-          <div class="grow"><div class="name">${esc(c.name)}</div>
-            <div class="sub">${count(c.id)} transação(ões)</div></div>
-          <button class="mini" data-ren-cat="${c.id}">Editar</button>
-        </div>`).join('') || '<div class="empty">Nenhuma categoria.</div>'}
+      <div class="li">
+        <div class="grow"><div class="name">Login</div><div class="sub">${esc(ui.email)}</div></div>
+        <button class="mini danger" data-sair>Sair</button>
+      </div>
     </div>`;
 }
 
@@ -522,14 +527,13 @@ function askAccount(init) {
   });
 }
 
-/* modal de 1 campo de texto. Resolve string, {excluir:true} ou null */
-function askPrompt({ title, label, value = '', excluir = false }) {
+/* modal de 1 campo de texto. Resolve string ou null */
+function askPrompt({ title, label, value = '' }) {
   return new Promise(resolve => {
     const dlg = $('#promptModal'), form = $('#promptForm');
     $('#promptTitle').textContent = title;
     $('#promptLabel').textContent = label;
     form.reset(); form.field.value = value;
-    form.querySelector('[data-excluir]').hidden = !excluir;
     let done = false;
     const finish = v => { if (done) return; done = true; cleanup(); resolve(v); };
     const onSubmit = e => {
@@ -539,8 +543,7 @@ function askPrompt({ title, label, value = '', excluir = false }) {
       dlg.close(); finish(val);
     };
     const onClick = e => {
-      if (e.target.closest('[data-excluir]')) { finish({ excluir: true }); dlg.close(); }
-      else if (e.target.closest('[data-cancel]')) dlg.close();
+      if (e.target.closest('[data-cancel]')) dlg.close();
     };
     const onClose = () => finish(null);
     function cleanup() { form.removeEventListener('submit', onSubmit); dlg.removeEventListener('click', onClick); dlg.removeEventListener('close', onClose); }
@@ -660,26 +663,14 @@ $('#view').addEventListener('click', async e => {
     render(); return;
   }
 
-  // categorias
-  if (e.target.closest('[data-add-cat]')) {
-    const name = await askPrompt({ title: 'Nova categoria', label: 'Nome' });
-    if (name) Store.addCategory(name);
-    render(); return;
+  // ajustes
+  const tema = e.target.closest('[data-tema]');
+  if (tema) {
+    if (tema.dataset.tema === 'auto') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, tema.dataset.tema);
+    applyTheme(); render(); return;
   }
-  const ren = e.target.closest('[data-ren-cat]');
-  if (ren) {
-    const c = catById(ren.dataset.renCat);
-    const name = await askPrompt({ title: 'Editar categoria', label: 'Nome', value: c.name, excluir: true });
-    if (name?.excluir) {
-      const n = S.transactions.filter(t => t.category_id === c.id).length;
-      if (await askConfirm({ title: `Excluir "${c.name}"?`, message: n ? `${n} transação(ões) ficam sem categoria.` : '', okLabel: 'Excluir' })) {
-        Store.deleteCategory(c.id); render();
-      }
-      return;
-    }
-    if (name) Store.updateCategory(c.id, { name });
-    render(); return;
-  }
+  if (e.target.closest('[data-sair]')) { await Store.signOut(); location.reload(); }
 });
 
 // modal
@@ -722,7 +713,7 @@ authForm.addEventListener('submit', async e => {
 async function start() {
   try {
     S = await Store.load();
-    $('#logout').hidden = false;
+    ui.email = (await Store.getSession())?.user?.email;
     render();
     let espera = null;
     Store.aoVivo(() => { clearTimeout(espera); espera = setTimeout(refreshData, 500); });
@@ -732,31 +723,19 @@ async function start() {
   }
 }
 
-$('#logout').addEventListener('click', async () => {
-  await Store.signOut();
-  location.reload();
-});
-
 async function boot() {
   const session = await Store.getSession();
   if (!session) { authModal.showModal(); return; }
   await start();
 }
 
-/* ── tema: botão (override) + sistema como padrão ── */
+/* ── tema: escolha nos Ajustes (override) + sistema como padrão ── */
 const THEME_KEY = 'cofre.theme';
-const themeBtn = $('#theme');
 const mql = matchMedia('(prefers-color-scheme: dark)');
 const isDark = () => { const p = localStorage.getItem(THEME_KEY); return p ? p === 'dark' : mql.matches; };
 function applyTheme() {
-  const dark = isDark();
-  document.documentElement.classList.toggle('dark', dark);
-  themeBtn.textContent = dark ? 'Tema claro' : 'Tema escuro';
+  document.documentElement.classList.toggle('dark', isDark());
 }
-themeBtn.addEventListener('click', () => {
-  localStorage.setItem(THEME_KEY, isDark() ? 'light' : 'dark');
-  applyTheme();
-});
 mql.addEventListener('change', () => { if (!localStorage.getItem(THEME_KEY)) applyTheme(); });
 applyTheme();
 

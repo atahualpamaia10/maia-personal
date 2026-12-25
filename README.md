@@ -16,10 +16,10 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 ## Arquivos
 
 - `index.html` — shell + modais (transação, escopo de série, conta, prompt, confirmação, login)
-- `style.css` — visual, tokens no `:root`, tema verde/dourado, dark mode (botão + segue o sistema)
+- `style.css` — visual, tokens no `:root`, tema verde/dourado, dark mode (escolha nos Ajustes ou segue o sistema)
 - `config.js` — URL + publishable key do Supabase (pública por design; vai pro repo)
 - `store.js` — camada de dados: auth, CRUD, séries, sync com Supabase
-- `app.js` — UI: 4 views (Início/Transações/Contas/Categorias), Início, saldos, eventos, pull-to-refresh
+- `app.js` — UI: 4 views (Início/Transações/Contas/Ajustes), Início, saldos, eventos, pull-to-refresh
 - `schema.sql` — schema inicial do banco (tabelas + RLS)
 - `migration-multiuser.sql` — migração que separou o dado por usuário (`user_id` + RLS por dono); já aplicada
 - `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` — PWA
@@ -29,7 +29,8 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 
 - **Início** (padrão): três blocos, respeitando as contas marcadas. **Card verde do livre**: "Livre até <último dia> de <mês>" (mês passado: "<mês> fechou com"), o mesmo número do Resultado do mês, e embaixo "Ainda falta", as transações do mês ainda não consolidadas (entrada ou saída; tocar abre a edição). **Sobra dos próximos meses**: barras dos 6 meses depois do atual, entradas − saídas lançadas em cada mês, sem estimativa de gasto do dia a dia nem de fatura (decisão do Maia, 22/12/2026). **Reserva** (conta com "Reserva" no nome): saldo e barras dos rendimentos por mês, até 6 meses; rendimento é entrada na Reserva com "rend" na descrição ou sem descrição. No computador as duas últimas caixas ficam lado a lado. Clicar no wordmark volta pra cá.
 - **Transações**: extrato do mês por dia, com saldo do dia acumulado e resultado do mês no rodapé. No topo, card **Saldo do mês anterior** com o toggle "trazer pro mês".
-- **Contas** e **Categorias**: CRUD.
+- **Contas**: CRUD.
+- **Ajustes** (no lugar de Categorias desde 25/12/2026, que ele não usa): tema (Automático, Claro, Escuro), email do login e Sair.
 
 ## Regras de negócio
 
@@ -51,7 +52,7 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 
 ## Tema, PWA e cache
 
-- **Dark mode**: botão ☾/☀ no header. Sem escolha manual, segue o tema do sistema. A escolha fica salva em `localStorage` (`cofre.theme`).
+- **Dark mode**: na aba Ajustes. No Automático, segue o tema do sistema. A escolha fica salva em `localStorage` (`cofre.theme`).
 - **Service worker** (`sw.js`): network-first (online = sempre a versão nova; cache = fallback offline). Ao subir versão nova, o app se auto-recarrega quando o SW novo assume. Ainda assim, bumpar `CACHE = 'maiaeconomias-vN'` a cada mudança de CSS/JS ajuda.
 - Se um navegador travar numa versão antiga: hard reload (Cmd+Shift+R / Cmd+Option+R) ou DevTools → Application → Service Workers → Unregister.
 
