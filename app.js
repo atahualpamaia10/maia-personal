@@ -105,7 +105,8 @@ const isLocked = ym => ym < U.currentYM();
 
 /* ── render raiz ── */
 function render() {
-  $$('.tab').forEach(b => b.classList.toggle('is-active', b.dataset.view === ui.view));
+  $$('.aba').forEach(b => b.classList.toggle('on', b.dataset.view === ui.view));
+  document.body.dataset.view = ui.view;
   const v = $('#view');
   if (ui.view === 'home') v.innerHTML = renderHome();
   if (ui.view === 'ledger') v.innerHTML = renderLedger();
@@ -368,7 +369,6 @@ function renderAccounts() {
             <div class="sub">saldo atual</div>
           </div>
           <button class="mini" data-edit-account="${a.id}">Editar</button>
-          <button class="mini danger" data-del-account="${a.id}">Excluir</button>
         </div>`;
       }).join('') || '<div class="empty">Nenhuma conta.</div>'}
     </div>`;
@@ -385,8 +385,7 @@ function renderCategories() {
         <div class="li">
           <div class="grow"><div class="name">${esc(c.name)}</div>
             <div class="sub">${count(c.id)} transação(ões)</div></div>
-          <button class="mini" data-ren-cat="${c.id}">Renomear</button>
-          <button class="mini danger" data-del-cat="${c.id}">Excluir</button>
+          <button class="mini" data-ren-cat="${c.id}">Editar</button>
         </div>`).join('') || '<div class="empty">Nenhuma categoria.</div>'}
     </div>`;
 }
@@ -492,11 +491,12 @@ function askScope(what) {
   });
 }
 
-/* modal de conta (add/editar). Resolve {name, initial} ou null */
+/* modal de conta (add/editar). Resolve {name, initial}, {excluir:true} ou null */
 function askAccount(init) {
   return new Promise(resolve => {
     const dlg = $('#accModal'), form = $('#accForm');
     $('#accTitle').textContent = init ? 'Editar conta' : 'Nova conta';
+    form.querySelector('[data-excluir]').hidden = !init;
     form.reset();
     if (init) { form.accname.value = init.name; form.initial.value = fmt(init.initial); }
     let done = false;
@@ -508,7 +508,10 @@ function askAccount(init) {
       dlg.close();
       finish({ name, initial: parseMoney(form.initial.value) ?? 0 });
     };
-    const onClick = e => { if (e.target.closest('[data-cancel]')) dlg.close(); };
+    const onClick = e => {
+      if (e.target.closest('[data-excluir]')) { finish({ excluir: true }); dlg.close(); }
+      else if (e.target.closest('[data-cancel]')) dlg.close();
+    };
     const onClose = () => finish(null);
     function cleanup() { form.removeEventListener('submit', onSubmit); dlg.removeEventListener('click', onClick); dlg.removeEventListener('close', onClose); }
     form.addEventListener('submit', onSubmit);
@@ -519,13 +522,14 @@ function askAccount(init) {
   });
 }
 
-/* modal de 1 campo de texto. Resolve string ou null */
-function askPrompt({ title, label, value = '' }) {
+/* modal de 1 campo de texto. Resolve string, {excluir:true} ou null */
+function askPrompt({ title, label, value = '', excluir = false }) {
   return new Promise(resolve => {
     const dlg = $('#promptModal'), form = $('#promptForm');
     $('#promptTitle').textContent = title;
     $('#promptLabel').textContent = label;
     form.reset(); form.field.value = value;
+    form.querySelector('[data-excluir]').hidden = !excluir;
     let done = false;
     const finish = v => { if (done) return; done = true; cleanup(); resolve(v); };
     const onSubmit = e => {
@@ -534,7 +538,10 @@ function askPrompt({ title, label, value = '' }) {
       if (!val) { form.field.focus(); return; }
       dlg.close(); finish(val);
     };
-    const onClick = e => { if (e.target.closest('[data-cancel]')) dlg.close(); };
+    const onClick = e => {
+      if (e.target.closest('[data-excluir]')) { finish({ excluir: true }); dlg.close(); }
+      else if (e.target.closest('[data-cancel]')) dlg.close();
+    };
     const onClose = () => finish(null);
     function cleanup() { form.removeEventListener('submit', onSubmit); dlg.removeEventListener('click', onClick); dlg.removeEventListener('close', onClose); }
     form.addEventListener('submit', onSubmit);
@@ -603,8 +610,8 @@ async function deleteTx() {
 }
 
 /* ── eventos ── */
-$$('.tab').forEach(b => b.addEventListener('click', () => { ui.view = b.dataset.view; render(); }));
-$('.brand').addEventListener('click', () => { if (!S) return; ui.view = 'home'; ui.ym = U.currentYM(); render(); });
+$$('.aba').forEach(b => b.addEventListener('click', () => { ui.view = b.dataset.view; render(); }));
+$('.marca').addEventListener('click', () => { if (!S) return; ui.view = 'home'; ui.ym = U.currentYM(); render(); });
 $('#fab').addEventListener('click', () => openTxModal(null));
 
 $('#view').addEventListener('click', async e => {
@@ -643,16 +650,14 @@ $('#view').addEventListener('click', async e => {
     const a = accById(editAcc.dataset.editAccount);
     const res = await askAccount({ name: a.name, initial: a.initial });
     if (!res) return;
+    if (res.excluir) {
+      const used = S.transactions.some(t => t.account_id === a.id || t.account_to === a.id);
+      if (used) { await askConfirm({ title: 'Não dá pra excluir', message: 'Essa conta tem transações. Apague ou mova as transações antes.', okLabel: 'Entendi' }); return; }
+      if (await askConfirm({ title: 'Excluir conta?', message: a.name, okLabel: 'Excluir' })) { Store.deleteAccount(a.id); render(); }
+      return;
+    }
     Store.updateAccount(a.id, { name: res.name, initial: res.initial });
     render(); return;
-  }
-  const delAcc = e.target.closest('[data-del-account]');
-  if (delAcc) {
-    const id = delAcc.dataset.delAccount;
-    const used = S.transactions.some(t => t.account_id === id || t.account_to === id);
-    if (used) { await askConfirm({ title: 'Não dá pra excluir', message: 'Essa conta tem transações. Apague ou mova as transações antes.', okLabel: 'Entendi' }); return; }
-    if (await askConfirm({ title: 'Excluir conta?', message: accById(id)?.name ?? '', okLabel: 'Excluir' })) { Store.deleteAccount(id); render(); }
-    return;
   }
 
   // categorias
@@ -664,18 +669,16 @@ $('#view').addEventListener('click', async e => {
   const ren = e.target.closest('[data-ren-cat]');
   if (ren) {
     const c = catById(ren.dataset.renCat);
-    const name = await askPrompt({ title: 'Renomear categoria', label: 'Novo nome', value: c.name });
+    const name = await askPrompt({ title: 'Editar categoria', label: 'Nome', value: c.name, excluir: true });
+    if (name?.excluir) {
+      const n = S.transactions.filter(t => t.category_id === c.id).length;
+      if (await askConfirm({ title: `Excluir "${c.name}"?`, message: n ? `${n} transação(ões) ficam sem categoria.` : '', okLabel: 'Excluir' })) {
+        Store.deleteCategory(c.id); render();
+      }
+      return;
+    }
     if (name) Store.updateCategory(c.id, { name });
     render(); return;
-  }
-  const delCat = e.target.closest('[data-del-cat]');
-  if (delCat) {
-    const c = catById(delCat.dataset.delCat);
-    const n = S.transactions.filter(t => t.category_id === c.id).length;
-    if (await askConfirm({ title: `Excluir "${c.name}"?`, message: n ? `${n} transação(ões) ficam sem categoria.` : '', okLabel: 'Excluir' })) {
-      Store.deleteCategory(c.id); render();
-    }
-    return;
   }
 });
 
@@ -748,8 +751,7 @@ const isDark = () => { const p = localStorage.getItem(THEME_KEY); return p ? p =
 function applyTheme() {
   const dark = isDark();
   document.documentElement.classList.toggle('dark', dark);
-  themeBtn.textContent = dark ? '☀' : '☾';
-  themeBtn.title = dark ? 'Tema claro' : 'Tema escuro';
+  themeBtn.textContent = dark ? 'Tema claro' : 'Tema escuro';
 }
 themeBtn.addEventListener('click', () => {
   localStorage.setItem(THEME_KEY, isDark() ? 'light' : 'dark');

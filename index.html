@@ -21,23 +21,20 @@
 
 <div id="ptr" class="ptr"><span class="ptr-ico"></span></div>
 
-<header class="top">
-  <div class="top-inner">
-    <div class="brand"><span>maia</span><span class="b2">carteira</span></div>
-    <nav class="tabs">
-      <button class="tab is-active" data-view="home">Início</button>
-      <button class="tab" data-view="ledger">Transações</button>
-      <button class="tab" data-view="accounts">Contas</button>
-      <button class="tab" data-view="categories">Categorias</button>
-    </nav>
-    <div class="top-actions">
-      <button id="theme" class="iconbtn" title="Alternar tema" aria-label="Alternar tema">☾</button>
-      <button id="logout" class="logout" title="Sair da conta" hidden>sair</button>
-    </div>
-  </div>
-</header>
-
 <main id="view" class="wrap"></main>
+
+<div class="rodape">
+  <button id="theme"></button>
+  <button id="logout" hidden>Sair</button>
+</div>
+
+<nav class="abas" aria-label="Abas">
+  <div class="marca"><span>maia</span><span class="b2">carteira</span></div>
+  <button class="aba" data-view="home"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2.500 1.500 11.500l1.300 1.500L4 12v9h6v-6h4v6h6v-9l1.200 1 1.300-1.500z"/></svg><span>Início</span></button>
+  <button class="aba" data-view="ledger"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M3 4h18v3H3zm0 6.500h18v3H3zM3 17h12v3H3z"/></svg><span>Transações</span></button>
+  <button class="aba" data-view="accounts"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2 2 7.500V10h20V7.500zM4 11.500h3v6H4zm6.500 0h3v6h-3zm6.500 0h3v6h-3zM2 19h20v3H2z"/></svg><span>Contas</span></button>
+  <button class="aba" data-view="categories"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M3 2h8l11 11-9 9L2 11V3a1 1 0 0 1 1-1zm4 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Categorias</span></button>
+</nav>
 
 <button id="fab" class="fab" title="Adicionar transação" aria-label="Adicionar transação">+</button>
 
@@ -134,6 +131,8 @@
       <input type="text" name="initial" inputmode="decimal" placeholder="0,00" autocomplete="off">
     </label>
     <div class="pop-actions row">
+      <button type="button" class="btn ghost danger" data-excluir hidden>Excluir</button>
+      <span class="spacer"></span>
       <button type="button" class="btn ghost" data-cancel>Cancelar</button>
       <button type="submit" class="btn primary">Salvar</button>
     </div>
@@ -148,6 +147,8 @@
       <input type="text" name="field" autocomplete="off" required>
     </label>
     <div class="pop-actions row">
+      <button type="button" class="btn ghost danger" data-excluir hidden>Excluir</button>
+      <span class="spacer"></span>
       <button type="button" class="btn ghost" data-cancel>Cancelar</button>
       <button type="submit" class="btn primary">OK</button>
     </div>
