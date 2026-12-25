@@ -9,13 +9,13 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 - **Frontend**: HTML/CSS/JS puro, servido pelo GitHub Pages. Sem framework, sem build.
 - **Backend**: Supabase (Postgres + Auth). Toda a camada de dados fica isolada no `store.js`.
 - **Login**: Supabase Auth (email + senha), **multiusuário**. Cada usuário só vê os próprios dados (RLS por `user_id`). A publishable key exposta no browser não lê nem escreve nada sem sessão. Novo usuário = espaço vazio e isolado.
-- **Sync**: escrita otimista (atualiza a tela na hora, empurra pro Supabase em background; se falhar, avisa e recarrega). Puxar pra baixo ou voltar pro app recarrega do servidor. Ao vivo: o app ouve as cinco tabelas pelo Supabase Realtime (`Store.aoVivo`, filtrado pelo `user_id`) e recarrega meio segundo depois de qualquer mudança, então o que o Claude ou o outro aparelho grava aparece sem recarregar. As tabelas estão na publicação `supabase_realtime` (migration `economias_ao_vivo`, 21/12/2026).
+- **Sync**: escrita otimista (atualiza a tela na hora, empurra pro Supabase em background; se falhar, avisa e recarrega). Puxar pra baixo ou voltar pro app recarrega do servidor. Ao vivo: o app ouve as quatro tabelas que usa pelo Supabase Realtime (`Store.aoVivo`, filtrado pelo `user_id`) e recarrega meio segundo depois de qualquer mudança, então o que o Claude ou o outro aparelho grava aparece sem recarregar. As tabelas estão na publicação `supabase_realtime` (migration `economias_ao_vivo`, 21/12/2026).
 - **PWA**: `manifest.webmanifest` + `sw.js` (service worker network-first: sempre pega a versão nova online, cache só como fallback offline).
 - Valores monetários sempre em **centavos** (inteiros).
 
 ## Arquivos
 
-- `index.html` — shell + modais (transação, escopo de série, conta, prompt, confirmação, login)
+- `index.html` — shell + modais (transação, escopo de série, conta, confirmação, login)
 - `style.css` — visual, tokens no `:root`, tema verde/dourado, dark mode (escolha nos Ajustes ou segue o sistema)
 - `config.js` — URL + publishable key do Supabase (pública por design; vai pro repo)
 - `store.js` — camada de dados: auth, CRUD, séries, sync com Supabase
@@ -36,7 +36,7 @@ App de finanças pessoais do Maia, estilo Minhas Economias. HTML/JS estático, s
 
 - **Tipos**: despesa, receita, transferência.
 - **Seletor de conta** (topo de Início e Transações): cada conta é um chip com checkbox. Tudo filtra pelas contas marcadas; marca várias = soma. Sem "total geral". Padrão: só a conta principal (a primeira criada) marcada.
-- **Categorias padrão**: conta sem nenhuma categoria recebe um conjunto inicial (Moradia, Mercado, Transporte, Saúde, Educação, Lazer, Assinaturas, Salário, Outros). Cria uma vez por usuário (flag `seeded` em `prefs`). Dá pra criar categoria nova direto no dropdown do modal de transação ("+ Nova categoria…").
+- **Categoria** saiu do app em 25/12/2026, porque ele nunca usou. A tabela `categories` e a coluna `category_id` continuam no banco, sem uso; editar uma transação não mexe no `category_id` dela.
 - **Transferência**: aparece só a perna da conta em vista — débito (−) na origem, crédito (+) no destino. Marcando as duas contas, aparecem as duas linhas (efeito zero no saldo somado).
 - **Parcelamento mensal (N)**: cria N linhas, uma por mês, rótulo (k/N). Dia clampado (31 → 30/28).
 - **Recorrente indefinido**: materializa linhas até mês atual + 24; estende sozinho a cada load.

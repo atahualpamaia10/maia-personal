@@ -86,7 +86,6 @@ const Store = (() => {
       try {
         batch = await Promise.all([
           q(sb.from('accounts').select('*').order('created_at')),
-          q(sb.from('categories').select('*').order('created_at')),
           q(sb.from('series').select('*')),
           q(sb.from('transactions').select('*')),
           q(sb.from('prefs').select('*')),
@@ -97,27 +96,13 @@ const Store = (() => {
         throw e;
       }
     }
-    const [accounts, categories, series, transactions, prefsRows] = batch;
+    const [accounts, series, transactions, prefsRows] = batch;
     const prefs = {};
     for (const r of prefsRows) prefs[r.key] = r.value;
     if (prefs.carry === undefined) prefs.carry = true;
-    state = { accounts, categories, series, transactions, prefs };
+    state = { accounts, series, transactions, prefs };
     await ensureRecurringHorizon();
-    await seedDefaultsIfNeeded();
     return state;
-  }
-
-  /* categorias padrão: cria uma vez, se a conta ainda não tem nenhuma */
-  const DEFAULT_CATEGORIES = ['Moradia', 'Mercado', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Assinaturas', 'Salário', 'Outros'];
-  async function seedDefaultsIfNeeded() {
-    if (state.prefs.seeded) return;
-    if (state.categories.length === 0) {
-      const rows = DEFAULT_CATEGORIES.map(name => ({ id: uid(), name, archived: false }));
-      state.categories.push(...rows);
-      await q(sb.from('categories').insert(rows));
-    }
-    state.prefs.seeded = true;
-    await q(sb.from('prefs').upsert({ key: 'seeded', value: true, user_id: userId }, { onConflict: 'user_id,key' }));
   }
 
   /* ── séries indefinidas: garantir linhas até o horizonte ── */
@@ -159,12 +144,6 @@ const Store = (() => {
     push(() => q(sb.from('accounts').delete().eq('id', id)));
   }
 
-  function addCategory(name) {
-    const c = { id: uid(), name, archived: false };
-    state.categories.push(c);
-    push(() => q(sb.from('categories').insert(c)));
-    return c;
-  }
   /* cria transação (com série, se repeat != none). Retorna a primeira linha. */
   function addTransaction(data, repeat, installments) {
     const base = {
@@ -263,7 +242,7 @@ const Store = (() => {
   function aoVivo(fn) {
     if (canal || !userId) return;
     canal = sb.channel('cofre');
-    for (const t of ['accounts', 'categories', 'series', 'transactions', 'prefs'])
+    for (const t of ['accounts', 'series', 'transactions', 'prefs'])
       canal.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'user_id=eq.' + userId }, fn);
     canal.subscribe();
   }
@@ -274,7 +253,6 @@ const Store = (() => {
     getSession, signIn, signOut,
     load, get,
     addAccount, updateAccount, deleteAccount,
-    addCategory,
     addTransaction, updateTransaction, updateTransactionForward,
     deleteTransaction, deleteTransactionForward,
     setPref, seriesOf, aoVivo,

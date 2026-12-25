@@ -42,7 +42,6 @@ function weekday(dateStr) {
 }
 
 const accById = id => S.accounts.find(a => a.id === id);
-const catById = id => S.categories.find(c => c.id === id);
 
 /* ── contabilidade ── */
 // efeito numa conta específica
@@ -338,13 +337,12 @@ function txRow(t, ym, sel) {
   }
 
   const neg = t.type === 'expense';
-  const cat = t.category_id ? esc(catById(t.category_id)?.name ?? '') : 'Sem categoria';
   return `
     <div class="tx ${locked ? 'locked' : ''}${cl}">
       <span class="ico">${sr ? '&#8635;' : ''}</span>
       <div class="mid" data-edit="${t.id}">
         <div class="desc">${esc(t.description)}${parc}</div>
-        <div class="meta">${cat} &middot; ${esc(accById(t.account_id)?.name ?? '?')}</div>
+        <div class="meta">${esc(accById(t.account_id)?.name ?? '?')}</div>
       </div>
       <span class="amt num ${neg ? 'neg' : 'pos'}">${neg ? '&minus;' : '+'}&nbsp;${fmt(t.amount)}</span>
       ${chk}
@@ -402,23 +400,14 @@ const txForm = $('#txForm');
 function setFormType(type) {
   ui.formType = type;
   $$('#typeSeg button').forEach(b => b.classList.toggle('is-active', b.dataset.type === type));
-  txForm.querySelector('[data-f="category"]').style.display = type === 'transfer' ? 'none' : '';
   txForm.querySelector('[data-f="accountTo"]').style.display = type === 'transfer' ? '' : 'none';
   $('#accLabel').textContent = type === 'transfer' ? 'Conta origem' : 'Conta';
-}
-
-function fillCategorySelect(selectedId) {
-  txForm.category.innerHTML = '<option value="">Sem categoria</option>' +
-    S.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') +
-    '<option value="__new__">+ Nova categoria…</option>';
-  txForm.category.value = selectedId ?? '';
 }
 
 function fillSelects() {
   const accs = S.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
   txForm.account.innerHTML = accs;
   txForm.accountTo.innerHTML = accs;
-  fillCategorySelect('');
 }
 
 function openTxModal(txId) {
@@ -438,7 +427,6 @@ function openTxModal(txId) {
     txForm.date.value = t.date;
     txForm.amount.value = fmt(t.amount);
     txForm.description.value = t.description;
-    txForm.category.value = t.category_id ?? '';
     txForm.account.value = t.account_id;
     if (t.account_to) txForm.accountTo.value = t.account_to;
     txForm.cleared.checked = t.cleared;
@@ -463,7 +451,6 @@ function readForm() {
   return {
     type, date, amount,
     description: txForm.description.value.trim() || 'Sem descrição',
-    category_id: type === 'transfer' ? null : (txForm.category.value && txForm.category.value !== '__new__' ? txForm.category.value : null),
     account_id, account_to,
     cleared: txForm.cleared.checked,
   };
@@ -524,34 +511,6 @@ function askAccount(init) {
     dlg.addEventListener('close', onClose);
     dlg.showModal();
     setTimeout(() => form.name.focus(), 50);
-  });
-}
-
-/* modal de 1 campo de texto. Resolve string ou null */
-function askPrompt({ title, label, value = '' }) {
-  return new Promise(resolve => {
-    const dlg = $('#promptModal'), form = $('#promptForm');
-    $('#promptTitle').textContent = title;
-    $('#promptLabel').textContent = label;
-    form.reset(); form.field.value = value;
-    let done = false;
-    const finish = v => { if (done) return; done = true; cleanup(); resolve(v); };
-    const onSubmit = e => {
-      e.preventDefault();
-      const val = form.field.value.trim();
-      if (!val) { form.field.focus(); return; }
-      dlg.close(); finish(val);
-    };
-    const onClick = e => {
-      if (e.target.closest('[data-cancel]')) dlg.close();
-    };
-    const onClose = () => finish(null);
-    function cleanup() { form.removeEventListener('submit', onSubmit); dlg.removeEventListener('click', onClick); dlg.removeEventListener('close', onClose); }
-    form.addEventListener('submit', onSubmit);
-    dlg.addEventListener('click', onClick);
-    dlg.addEventListener('close', onClose);
-    dlg.showModal();
-    setTimeout(() => { form.field.focus(); form.field.select(); }, 50);
   });
 }
 
@@ -675,14 +634,9 @@ $('#view').addEventListener('click', async e => {
 
 // modal
 $$('#typeSeg button').forEach(b => b.addEventListener('click', () => setFormType(b.dataset.type)));
-txForm.addEventListener('change', async e => {
+txForm.addEventListener('change', e => {
   if (e.target.name === 'repeat')
     txForm.querySelector('[data-f="nparc"]').style.display = e.target.value === 'installment' ? '' : 'none';
-  if (e.target.name === 'category' && e.target.value === '__new__') {
-    const name = await askPrompt({ title: 'Nova categoria', label: 'Nome' });
-    if (name) { const c = Store.addCategory(name); fillCategorySelect(c.id); }
-    else fillCategorySelect('');
-  }
 });
 $('#view').addEventListener('change', e => {
   if (e.target.matches('[data-carry]')) { Store.setPref('carry', e.target.checked); render(); }
